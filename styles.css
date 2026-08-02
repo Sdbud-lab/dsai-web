@@ -1,0 +1,87 @@
+const listings = [
+  { title: "Konsola przenośna MSI", price: "3 500 zł", category: "Elektronika", description: "Nowa konsola, 32 GB RAM i dysk 1 TB.", icon: "🎮" },
+  { title: "Zagęszczarka spalinowa", price: "2 300 zł", category: "Dom", description: "Sprawna maszyna, używana sporadycznie.", icon: "🛠️" },
+  { title: "Spawacz TIG 141", price: "Do ustalenia", category: "Praca", description: "Doświadczony spawacz i monter dostępny do współpracy.", icon: "⚡" },
+  { title: "Peugeot 508 SW", price: "Zapytaj", category: "Motoryzacja", description: "Nowoczesne kombi w bogatej wersji wyposażenia.", icon: "🚘" },
+  { title: "Lampa kryształowa", price: "499 zł", category: "Dom", description: "Elegancka lampa z metalu i szkła.", icon: "💡" },
+  { title: "Smartwatch premium", price: "2 899 zł", category: "Elektronika", description: "Nowy zegarek sportowy z mapami i AMOLED.", icon: "⌚" }
+];
+
+let selectedCategory = "Wszystko";
+
+const listingsEl = document.querySelector("#listings");
+const resultCount = document.querySelector("#resultCount");
+const searchInput = document.querySelector("#searchInput");
+const dialog = document.querySelector("#listingDialog");
+const form = document.querySelector("#listingForm");
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+  }[char]));
+}
+
+function renderListings() {
+  const query = searchInput.value.trim().toLowerCase();
+  const filtered = listings.filter(item => {
+    const categoryMatch = selectedCategory === "Wszystko" || item.category === selectedCategory;
+    const queryMatch = `${item.title} ${item.description} ${item.category}`.toLowerCase().includes(query);
+    return categoryMatch && queryMatch;
+  });
+
+  resultCount.textContent = `${filtered.length} ofert`;
+  listingsEl.innerHTML = filtered.length
+    ? filtered.map(item => `
+      <article class="listing">
+        <div class="listing-image" aria-hidden="true">${escapeHtml(item.icon)}</div>
+        <div class="listing-body">
+          <div class="listing-meta"><span>${escapeHtml(item.category)}</span><span>Dzisiaj</span></div>
+          <h3>${escapeHtml(item.title)}</h3>
+          <p>${escapeHtml(item.description)}</p>
+          <div class="price">${escapeHtml(item.price)}</div>
+        </div>
+      </article>
+    `).join("")
+    : `<div class="empty">Nie znaleziono ogłoszeń pasujących do wyszukiwania.</div>`;
+}
+
+document.querySelectorAll(".category").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".category").forEach(item => item.classList.remove("active"));
+    button.classList.add("active");
+    selectedCategory = button.dataset.category;
+    renderListings();
+  });
+});
+
+document.querySelector("#searchButton").addEventListener("click", renderListings);
+searchInput.addEventListener("input", renderListings);
+document.querySelector("#browseButton").addEventListener("click", () => {
+  document.querySelector("#offers").scrollIntoView({ behavior: "smooth" });
+});
+
+["#addListingTop", "#addListingHero"].forEach(selector => {
+  document.querySelector(selector).addEventListener("click", () => dialog.showModal());
+});
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  const data = new FormData(form);
+  listings.unshift({
+    title: data.get("title"),
+    price: data.get("price"),
+    category: data.get("category"),
+    description: data.get("description") || "Nowe ogłoszenie użytkownika.",
+    icon: "✨"
+  });
+  form.reset();
+  dialog.close();
+  selectedCategory = "Wszystko";
+  document.querySelectorAll(".category").forEach(item => {
+    item.classList.toggle("active", item.dataset.category === "Wszystko");
+  });
+  renderListings();
+  document.querySelector("#offers").scrollIntoView({ behavior: "smooth" });
+});
+
+renderListings();
